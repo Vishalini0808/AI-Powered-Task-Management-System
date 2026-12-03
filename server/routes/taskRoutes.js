@@ -6,7 +6,8 @@ import {
     createTask,
     getTasks,
     updateTask,
-    deleteTask
+    deleteTask,
+    getDashboardStats
 } from "../controllers/taskController.js";
 
 const router = express.Router();
@@ -19,6 +20,9 @@ router.post("/createTask", validate(createTaskSchema), createTask);
 
 // READ
 router.get("/getTasks", getTasks);
+
+// DASHBOARD
+router.get("/dashboard", getDashboardStats);
 
 // UPDATE
 router.patch("/updateTask/:id", validate(updateTaskSchema), updateTask);

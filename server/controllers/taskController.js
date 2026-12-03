@@ -87,3 +87,61 @@ export const deleteTask = async (req, res) => {
         res.status(500).json({ success: false, message: error.message });
     }
 };
+
+
+// DASHBOARD SUMMARY (only the logged-in user's tasks)
+export const getDashboardStats = async (req, res) => {
+    try {
+        // start of today: a task due today is not overdue yet
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+
+        const [stats] = await Task.aggregate([
+            { $match: { user: req.user._id } },
+            {
+                $group: {
+                    _id: null,
+                    totalTasks: { $sum: 1 },
+                    pendingTasks: {
+                        $sum: { $cond: [{ $eq: ["$status", "Pending"] }, 1, 0] }
+                    },
+                    inProgressTasks: {
+                        $sum: { $cond: [{ $eq: ["$status", "In Progress"] }, 1, 0] }
+                    },
+                    completedTasks: {
+                        $sum: { $cond: [{ $eq: ["$status", "Completed"] }, 1, 0] }
+                    },
+                    overdueTasks: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        { $eq: [{ $type: "$dueDate" }, "date"] },
+                                        { $lt: ["$dueDate", startOfToday] },
+                                        { $ne: ["$status", "Completed"] }
+                                    ]
+                                },
+                                1,
+                                0
+                            ]
+                        }
+                    }
+                }
+            },
+            { $project: { _id: 0 } }
+        ]);
+
+        res.status(200).json({
+            success: true,
+            data: stats || {
+                totalTasks: 0,
+                pendingTasks: 0,
+                inProgressTasks: 0,
+                completedTasks: 0,
+                overdueTasks: 0
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
