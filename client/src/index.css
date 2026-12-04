@@ -108,6 +108,22 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 .planner-intro-date { display:inline-flex;align-items:center;gap:7px;color:#A5B4FC;font-size:11px;font-weight:700; }
 .planner-intro-copy h3 { margin:10px 0 5px;font-size:18px; }
 .planner-intro-copy p { max-width:620px;margin:0;color:#94A3B8;font-size:12px;line-height:1.6; }
+
+.message-row.assistant>div:last-child { min-width:0;max-width:min(620px,70vw); }
+.message-row.assistant .message-bubble { max-width:100%;overflow-wrap:anywhere;white-space:normal; }
+.message-bubble.assistant-message> :first-child { margin-top:0; }
+.message-bubble.assistant-message> :last-child { margin-bottom:0; }
+.message-bubble.assistant-message p { margin:0 0 .75em;line-height:1.65; }
+.message-bubble.assistant-message h1,.message-bubble.assistant-message h2,.message-bubble.assistant-message h3,.message-bubble.assistant-message h4 { margin:.9em 0 .4em;line-height:1.3; }
+.message-bubble.assistant-message h1 { font-size:1.35em; }
+.message-bubble.assistant-message h2 { font-size:1.2em; }
+.message-bubble.assistant-message h3,.message-bubble.assistant-message h4 { font-size:1.08em; }
+.message-bubble.assistant-message ul,.message-bubble.assistant-message ol { margin:.45em 0 .8em;padding-left:1.5em; }
+.message-bubble.assistant-message li { padding-left:.15em; }
+.message-bubble.assistant-message li+li { margin-top:.25em; }
+.message-bubble.assistant-message pre { max-width:100%;margin:.7em 0;padding:10px 12px;overflow-x:auto;border:1px solid #29364D;border-radius:8px;background:#11182A;white-space:pre; }
+.message-bubble.assistant-message pre code { padding:0;border:0;background:transparent;white-space:inherit; }
+.message-bubble.assistant-message :not(pre)>code { padding:.12em .35em;border:1px solid #29364D;border-radius:4px;background:#11182A;font-size:.92em; }
 .planner-intro>.gradient-button { min-height:46px;padding:0 20px;white-space:nowrap; }
 .planner-error { display:flex;align-items:center;justify-content:space-between;gap:14px; }
 .planner-error span { line-height:1.5; }

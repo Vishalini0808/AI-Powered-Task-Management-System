@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, WandSparkles, Send, Trash2, CalendarDays, Check, X, Pencil } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import { suggestTasks, generateDailyPlan, sendChatMessage } from "../services/aiApi";
 import { createTask } from "../services/taskApi";
 
@@ -251,7 +253,14 @@ export function AIAssistant() {
             {messages.map((message, index) => (
               <div key={index} className={`message-row ${message.role}`}>
                 {message.role === "assistant" && <div className="message-avatar"><Sparkles size={15} /></div>}
-                <div><div className="message-bubble">{message.content}</div>{message.suggestions?.length > 0 && <div className="message-suggestions">{message.suggestions.map((suggestion) => <button key={suggestion} onClick={() => send(suggestion)}>{suggestion}</button>)}</div>}</div>
+                <div>
+                  <div className={`message-bubble${message.role === "assistant" ? " assistant-message" : ""}`}>
+                    {message.role === "assistant"
+                      ? <ReactMarkdown remarkPlugins={[remarkBreaks]}>{message.content}</ReactMarkdown>
+                      : message.content}
+                  </div>
+                  {message.suggestions?.length > 0 && <div className="message-suggestions">{message.suggestions.map((suggestion) => <button key={suggestion} onClick={() => send(suggestion)}>{suggestion}</button>)}</div>}
+                </div>
               </div>
             ))}
             {loading && <div className="message-row assistant"><div className="message-avatar"><Sparkles size={15} /></div><div className="typing"><i /><i /><i /></div></div>}
