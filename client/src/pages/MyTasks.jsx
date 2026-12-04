@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { Plus, Search, SlidersHorizontal, Pencil, Trash2, CalendarDays, X } from "lucide-react";
+import { Plus, Search, SlidersHorizontal, Pencil, Trash2, CalendarDays, X, AlertTriangle, RefreshCw, Play, CheckCircle2, RotateCcw } from "lucide-react";
 import { getTasks, createTask, updateTask, deleteTask } from "../services/taskApi";
 
 const emptyForm = { title: "", description: "", priority: "Medium", status: "Pending", dueDate: "" };
+
+// Quick status action: what the button does for each current status
+const nextStep = {
+  Pending: { status: "In Progress", label: "Start task", Icon: Play, color: "text-sky-400 hover:bg-sky-500/10" },
+  "In Progress": { status: "Completed", label: "Mark as completed", Icon: CheckCircle2, color: "text-emerald-400 hover:bg-emerald-500/10" },
+  Completed: { status: "Pending", label: "Reopen task", Icon: RotateCcw, color: "text-amber-400 hover:bg-amber-500/10" }
+};
 
 export default function MyTasks() {
   const [searchParams] = useSearchParams();
@@ -19,8 +26,67 @@ export default function MyTasks() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  // Stored as an object: every call creates a new object, so the timer restarts even for repeated text
+  const [notice, setNotice] = useState(null);
+
+  const showNotice = (text) => setNotice({ text });
+  const clearNotice = () => setNotice(null);
+
+  // Hide the success message after 3 seconds
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const [saving, setSaving] = useState(false);
+
+  // Delete confirmation state
+  const [taskToDelete, setTaskToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [statusUpdating, setStatusUpdating] = useState(null); // id of task being updated
+
+  // Move a task to its next status straight from the row
+  const quickStatus = async (task) => {
+    const step = nextStep[task.status];
+    if (!step) return;
+    setStatusUpdating(task._id);
+    setError("");
+    const previous = tasks;
+    // Update the UI immediately, roll back if the request fails
+    setTasks((list) => list.map((t) => (t._id === task._id ? { ...t, status: step.status } : t)));
+    try {
+      await updateTask(task._id, {
+        title: task.title,
+        description: task.description || "",
+        priority: task.priority,
+        dueDate: task.dueDate || undefined,
+        status: step.status
+      });
+      showNotice(step.status === "Completed" ? "Task completed" : `Task moved to ${step.status}`);
+    } catch (err) {
+      setTasks(previous);
+      setError(err.response?.data?.message || "Could not update status");
+    } finally {
+      setStatusUpdating(null);
+    }
+  };
+
+  // Reload tasks in place (keeps the table visible while fetching)
+  const refresh = async () => {
+    setRefreshing(true);
+    setError("");
+    clearNotice();
+    try {
+      const { data } = await getTasks();
+      setTasks(data.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not refresh tasks");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const load = async () => {
     setLoading(true);
     try {
@@ -41,6 +107,14 @@ export default function MyTasks() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  // Close the delete modal with Escape
+  useEffect(() => {
+    if (!taskToDelete) return;
+    const onKey = (e) => { if (e.key === "Escape" && !deleting) setTaskToDelete(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [taskToDelete, deleting]);
 
   const openCreate = () => {
     setEditing(null);
@@ -80,10 +154,10 @@ export default function MyTasks() {
       if (editing) {
         payload.status = form.status;
         await updateTask(editing._id, payload);
-        setNotice("Task updated successfully");
+        showNotice("Task updated successfully");
       } else {
         await createTask(payload);
-        setNotice("Task created successfully");
+        showNotice("Task created successfully");
       }
       setModal(false);
       await load();
@@ -94,14 +168,20 @@ export default function MyTasks() {
     }
   };
 
-  const remove = async (task) => {
-    if (!window.confirm(`Delete "${task.title}"?`)) return;
+  const confirmDelete = async () => {
+    if (!taskToDelete) return;
+    setDeleting(true);
+    setError("");
     try {
-      await deleteTask(task._id);
-      setNotice("Task deleted successfully");
+      await deleteTask(taskToDelete._id);
+      showNotice("Task deleted successfully");
+      setTaskToDelete(null);
       await load();
     } catch (err) {
+      setTaskToDelete(null);
       setError(err.response?.data?.message || "Could not delete task");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -130,9 +210,29 @@ export default function MyTasks() {
     <div className="tasks-page">
       <div className="page-heading">
         <div><h2>My Tasks</h2><p>Manage, prioritize and complete your work.</p></div>
-        <button className="primary-button" onClick={openCreate}><Plus size={18} />Create Task</button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={refreshing || loading}
+            aria-label="Refresh tasks"
+            title="Refresh tasks"
+            className="flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+            <span className="hidden sm:inline">{refreshing ? "Refreshing..." : "Refresh"}</span>
+          </button>
+          <button className="primary-button" onClick={openCreate}><Plus size={18} />Create Task</button>
+        </div>
       </div>
-      {notice && <div className="alert success" onAnimationEnd={() => setNotice("")}>{notice}</div>}
+      {notice && (
+        <div className="alert success flex items-center justify-between gap-3">
+          <span>{notice.text}</span>
+          <button type="button" onClick={clearNotice} aria-label="Dismiss message" className="shrink-0 rounded p-0.5 opacity-70 transition hover:opacity-100">
+            <X size={16} />
+          </button>
+        </div>
+      )}
       {error && !modal && <div className="alert error">{error}</div>}
       <div className="task-toolbar">
         <div className="search-box"><Search size={17} /><input placeholder="Search tasks..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
@@ -151,16 +251,41 @@ export default function MyTasks() {
           <div className="task-table-head"><span>Task</span><span>Priority</span><span>Status</span><span>Due date</span><span /></div>
           {visibleTasks.map((task) => (
             <div className="task-row" key={task._id}>
-              <div className="task-main"><div className={`task-status-dot ${task.status === "Completed" ? "complete" : ""}`} /><div><strong>{task.title}</strong><p>{task.description || "No description"}</p></div></div>
+              <div className="task-main min-w-0 pr-4">
+                <div className={`task-status-dot shrink-0 ${task.status === "Completed" ? "complete" : ""}`} />
+                <div className="min-w-0 flex-1">
+                  <strong className="block truncate" title={task.title}>{task.title}</strong>
+                  <p className="truncate" title={task.description || ""}>{task.description || "No description"}</p>
+                </div>
+              </div>
               <div><span className={`priority ${task.priority.toLowerCase()}`}>{task.priority}</span></div>
               <div><span className={`status ${task.status.toLowerCase().replace(" ", "-")}`}>{task.status}</span></div>
               <div className="due-date"><CalendarDays size={15} />{formatDate(task.dueDate)}</div>
-              <div className="row-actions"><button onClick={() => openEdit(task)} aria-label="Edit task"><Pencil size={16} /></button><button className="delete" onClick={() => remove(task)} aria-label="Delete task"><Trash2 size={16} /></button></div>
+              <div className="row-actions flex items-center justify-end gap-2 [&>button]:flex [&>button]:h-8 [&>button]:w-8 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-lg">
+                {nextStep[task.status] && (() => {
+                  const { label, Icon, color } = nextStep[task.status];
+                  const busy = statusUpdating === task._id;
+                  return (
+                    <button
+                      onClick={() => quickStatus(task)}
+                      disabled={busy}
+                      aria-label={label}
+                      title={label}
+                      className={`${color} disabled:cursor-not-allowed disabled:opacity-50`}
+                    >
+                      <Icon size={16} className={busy ? "animate-pulse" : ""} />
+                    </button>
+                  );
+                })()}
+                <button onClick={() => openEdit(task)} aria-label="Edit task"><Pencil size={16} /></button>
+                <button className="delete" onClick={() => setTaskToDelete(task)} aria-label="Delete task"><Trash2 size={16} /></button>
+              </div>
             </div>
           ))}
           {visibleTasks.length === 0 && <div className="empty-state"><div><SlidersHorizontal size={22} /></div><h3>No tasks found</h3><p>Try changing your filters or create a new task.</p><button className="secondary-button" onClick={openCreate}>Create Task</button></div>}
         </div>
       )}
+
       {modal && (
         <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setModal(false)}>
           <div className="task-modal">
@@ -176,6 +301,53 @@ export default function MyTasks() {
               </div>
               <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModal(false)}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Create Task"}</button></div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {taskToDelete && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => e.target === e.currentTarget && !deleting && setTaskToDelete(null)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-title"
+            className="w-full max-w-[400px] rounded-2xl border border-white/10 bg-[#111B2D] p-6 text-center shadow-[0_20px_70px_rgba(0,0,0,0.45)]"
+          >
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
+              <AlertTriangle size={22} />
+            </div>
+
+            <h3 id="delete-title" className="text-lg font-semibold text-white">
+              Delete task?
+            </h3>
+
+            <p className="mt-2 break-words text-sm leading-relaxed text-slate-400">
+              <span className="font-medium text-slate-200">"{taskToDelete.title}"</span> will be
+              permanently removed. This action can't be undone.
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setTaskToDelete(null)}
+                disabled={deleting}
+                className="h-10 flex-1 rounded-lg border border-white/10 bg-white/5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                autoFocus
+                className="h-10 flex-1 rounded-lg bg-red-600 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
           </div>
         </div>
       )}

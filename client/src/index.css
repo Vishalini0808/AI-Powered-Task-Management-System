@@ -183,3 +183,4 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 @media (max-width: 560px) {
   .notification-panel { position: fixed; top: 80px; left: 12px; right: 12px; width: auto; }
 }
+
