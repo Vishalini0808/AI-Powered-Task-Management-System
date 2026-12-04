@@ -7,13 +7,18 @@ const emptyForm = { title: "", description: "", priority: "Medium", status: "Pen
 
 // Quick status action: what the button does for each current status
 const nextStep = {
-  Pending: { status: "In Progress", label: "Start task", Icon: Play, color: "text-sky-400 hover:bg-sky-500/10" },
-  "In Progress": { status: "Completed", label: "Mark as completed", Icon: CheckCircle2, color: "text-emerald-400 hover:bg-emerald-500/10" },
-  Completed: { status: "Pending", label: "Reopen task", Icon: RotateCcw, color: "text-amber-400 hover:bg-amber-500/10" }
+  Pending: { status: "In Progress", label: "Start Task", Icon: Play, color: "text-sky-400 hover:border-sky-400/30 hover:bg-sky-500/15 hover:text-sky-300" },
+  "In Progress": { status: "Completed", label: "Complete Task", Icon: CheckCircle2, color: "text-emerald-400 hover:border-emerald-400/30 hover:bg-emerald-500/15 hover:text-emerald-300" },
+  Completed: { status: "Pending", label: "Reopen Task", Icon: RotateCcw, color: "text-amber-400 hover:border-amber-400/30 hover:bg-amber-500/15 hover:text-amber-300" }
 };
 
+// Shared look for the three row action buttons (size/border/background are set once on the parent below)
+const actionBtn = "group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 disabled:cursor-not-allowed disabled:opacity-50";
+// Tooltip: fades and slides in on hover/keyboard focus
+const actionTip = "pointer-events-none absolute bottom-full z-20 mb-2 translate-y-1 whitespace-nowrap rounded-md border border-white/10 bg-slate-900 px-2 py-1 text-xs font-medium text-slate-100 opacity-0 shadow-lg transition-all duration-150 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100";
+
 export default function MyTasks() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const initialFilter = searchParams.get("filter");
   const [tasks, setTasks] = useState([]);
@@ -185,6 +190,25 @@ export default function MyTasks() {
     }
   };
 
+  // Clear Filters: reset search, status and priority (sort order is not a filter and is left alone).
+  // Also drops ?filter= from the URL so a reload doesn't bring the old status filter back.
+  const hasActiveFilters = search.trim() !== "" || statusFilter !== "all" || priorityFilter !== "all";
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setPriorityFilter("all");
+    if (searchParams.has("filter")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("filter");
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  // Native date pickers only open from the small icon in some browsers; let the whole field open it
+  const openDatePicker = (event) => {
+    try { event.currentTarget.showPicker?.(); } catch { /* picker already open or not supported */ }
+  };
+
   const visibleTasks = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -246,6 +270,22 @@ export default function MyTasks() {
           <option value="newest">Newest first</option><option value="title">Title A-Z</option><option value="due">Due date</option>
         </select>
       </div>
+
+      {/* Result count + Clear Filters (kept outside .task-toolbar so its grid layout is untouched) */}
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
+        <span aria-live="polite">
+          {!loading && `Showing ${visibleTasks.length} of ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`}
+        </span>
+        <button
+          type="button"
+          onClick={clearFilters}
+          disabled={!hasActiveFilters}
+          className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 text-sm font-semibold text-slate-200 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <X size={15} />Clear Filters
+        </button>
+      </div>
+
       {loading ? <div className="loading-page"><span className="spinner" />Loading tasks...</div> : (
         <div className="task-table panel">
           <div className="task-table-head"><span>Task</span><span>Priority</span><span>Status</span><span>Due date</span><span /></div>
@@ -255,13 +295,16 @@ export default function MyTasks() {
                 <div className={`task-status-dot shrink-0 ${task.status === "Completed" ? "complete" : ""}`} />
                 <div className="min-w-0 flex-1">
                   <strong className="block truncate" title={task.title}>{task.title}</strong>
-                  <p className="truncate" title={task.description || ""}>{task.description || "No description"}</p>
+                  {/* Up to 2 wrapped lines, then an ellipsis. !whitespace-normal overrides any nowrap from the shared stylesheet. */}
+                  <p className="line-clamp-2 break-words !whitespace-normal leading-snug" title={task.description || ""}>
+                    {task.description || "No description"}
+                  </p>
                 </div>
               </div>
               <div><span className={`priority ${task.priority.toLowerCase()}`}>{task.priority}</span></div>
               <div><span className={`status ${task.status.toLowerCase().replace(" ", "-")}`}>{task.status}</span></div>
               <div className="due-date"><CalendarDays size={15} />{formatDate(task.dueDate)}</div>
-              <div className="row-actions flex items-center justify-end gap-2 [&>button]:flex [&>button]:h-8 [&>button]:w-8 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-lg">
+              <div className="row-actions flex items-center justify-end gap-2 [&>button]:flex [&>button]:h-9 [&>button]:w-9 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-lg [&>button]:border [&>button]:border-white/10 [&>button]:bg-white/5 [&>button]:p-2 [&>button]:transition-colors [&>button]:duration-150">
                 {nextStep[task.status] && (() => {
                   const { label, Icon, color } = nextStep[task.status];
                   const busy = statusUpdating === task._id;
@@ -270,15 +313,30 @@ export default function MyTasks() {
                       onClick={() => quickStatus(task)}
                       disabled={busy}
                       aria-label={label}
-                      title={label}
-                      className={`${color} disabled:cursor-not-allowed disabled:opacity-50`}
+                      className={`${actionBtn} ${color}`}
                     >
-                      <Icon size={16} className={busy ? "animate-pulse" : ""} />
+                      <Icon size={18} className={busy ? "animate-pulse" : ""} />
+                      <span role="tooltip" className={`${actionTip} left-1/2 -translate-x-1/2`}>{label}</span>
                     </button>
                   );
                 })()}
-                <button onClick={() => openEdit(task)} aria-label="Edit task"><Pencil size={16} /></button>
-                <button className="delete" onClick={() => setTaskToDelete(task)} aria-label="Delete task"><Trash2 size={16} /></button>
+                <button
+                  onClick={() => openEdit(task)}
+                  aria-label="Edit Task"
+                  className={`${actionBtn} text-slate-300 hover:border-violet-400/30 hover:bg-violet-500/15 hover:text-violet-300`}
+                >
+                  <Pencil size={18} />
+                  <span role="tooltip" className={`${actionTip} left-1/2 -translate-x-1/2`}>Edit Task</span>
+                </button>
+                <button
+                  className={`delete ${actionBtn} text-red-400 hover:border-red-400/30 hover:bg-red-500/15 hover:text-red-300`}
+                  onClick={() => setTaskToDelete(task)}
+                  aria-label="Delete Task"
+                >
+                  <Trash2 size={18} />
+                  {/* Right-aligned so the tooltip never overflows the table edge */}
+                  <span role="tooltip" className={`${actionTip} right-0`}>Delete Task</span>
+                </button>
               </div>
             </div>
           ))}
@@ -297,7 +355,22 @@ export default function MyTasks() {
               <div className="form-grid">
                 <label>Priority<select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}><option>Low</option><option>Medium</option><option>High</option></select></label>
                 {editing && <label>Status<select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option>Pending</option><option>In Progress</option><option>Completed</option></select></label>}
-                <label>Due date<input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></label>
+                <label>Due date
+                  {/*
+                    Root cause of the invisible calendar button: the native picker icon/popup are drawn in the
+                    browser's light colour scheme (dark icon) on this dark UI. colorScheme: "dark" (inline, so no
+                    stylesheet rule can override it) switches the icon, text and popup to dark-theme colours.
+                    The same input is used by Create and Edit, so both stay identical.
+                  */}
+                  <input
+                    type="date"
+                    value={form.dueDate}
+                    onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+                    onClick={openDatePicker}
+                    style={{ colorScheme: "dark" }}
+                    className="cursor-pointer [&::-webkit-calendar-picker-indicator]:!cursor-pointer [&::-webkit-calendar-picker-indicator]:!opacity-100 [&::-webkit-calendar-picker-indicator]:rounded [&::-webkit-calendar-picker-indicator]:p-1"
+                  />
+                </label>
               </div>
               <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModal(false)}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Create Task"}</button></div>
             </form>
