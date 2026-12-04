@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
@@ -12,6 +11,10 @@ import {
 import useAuth from "../context/useAuth";
 import { loginRequest, registerRequest } from "../services/authApi";
 import authHero from "../assets/auth-hero.png";
+
+// Shared input styles — height scales with viewport height on desktop
+const inputBase =
+  "h-10 lg:h-[clamp(2.25rem,4.8vh,2.625rem)] w-full rounded-lg border border-white/10 bg-[#0B1322] text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/10";
 
 export default function AuthPage({ mode }) {
   const isLogin = mode === "login";
@@ -68,14 +71,14 @@ export default function AuthPage({ mode }) {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#080D18] text-white lg:h-screen lg:min-h-0">
+    <main className="relative flex min-h-screen flex-col overflow-hidden bg-[#080D18] text-white lg:h-[100dvh] lg:min-h-0">
 
       {/* Background lighting */}
       <div className="pointer-events-none absolute -top-40 left-[-10%] h-[450px] w-[450px] rounded-full bg-indigo-600/10 blur-[130px]" />
       <div className="pointer-events-none absolute bottom-[-180px] right-[-10%] h-[450px] w-[450px] rounded-full bg-violet-600/10 blur-[130px]" />
 
       {/* Header */}
-      <header className="relative z-10 mx-auto flex h-16 max-w-[1440px] items-center justify-between px-6 sm:px-10 lg:px-14">
+      <header className="relative z-10 mx-auto flex h-16 w-full max-w-[1440px] shrink-0 items-center justify-between px-6 sm:px-10 lg:h-14 lg:px-14">
 
         <Link to="/login" className="flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-950/40">
@@ -93,20 +96,20 @@ export default function AuthPage({ mode }) {
         </div>
       </header>
 
-      {/* Main layout */}
-      <div className="relative z-10 mx-auto grid min-h-[calc(100svh-64px)] max-w-[1440px] grid-cols-1 items-center gap-8 px-6 py-6 sm:px-10 lg:h-[calc(100svh-64px)] lg:min-h-0 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10 lg:overflow-hidden lg:px-14 lg:py-3">
+      {/* Main layout — fills the remaining height on desktop */}
+      <div className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-6 py-6 sm:px-10 lg:min-h-0 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12 lg:px-14 lg:py-[clamp(0.75rem,2.5vh,2rem)]">
 
         {/* LEFT SECTION */}
-        <section className="flex min-w-0 flex-col justify-center">
+        <section className="flex min-w-0 flex-col justify-center lg:h-full lg:min-h-0">
 
-          <div className="mb-3 flex items-center gap-3">
+          <div className="mb-2 flex shrink-0 items-center gap-3 lg:mb-[clamp(0.25rem,1.2vh,0.75rem)]">
             <span className="h-px w-8 bg-indigo-400" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-indigo-300">
               Welcome to a better workflow
             </span>
           </div>
 
-          <h1 className="text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl xl:text-[56px]">
+          <h1 className="shrink-0 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[clamp(2.25rem,6vh,3.5rem)]">
             Plan Smarter.
             <br />
             <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
@@ -114,54 +117,50 @@ export default function AuthPage({ mode }) {
             </span>
           </h1>
 
-          <div className="mt-4 h-1 w-24 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" />
+          <div className="mt-3 h-1 w-24 shrink-0 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 lg:mt-[clamp(0.5rem,1.5vh,1rem)]" />
 
-          <p className="mt-3 text-sm text-slate-400 sm:text-base">
+          <p className="mt-2 shrink-0 text-sm text-slate-400 sm:text-base lg:mt-[clamp(0.25rem,1.2vh,0.75rem)]">
             Organize. Focus. Achieve.
           </p>
 
-          {/* Transparent hero image */}
-          <div className="mt-1 flex w-full items-center justify-center">
+          {/* Hero image — shrinks to whatever height is left */}
+          <div className="mt-2 flex w-full items-center justify-center lg:min-h-0 lg:flex-1">
             <img
               src={authHero}
               alt="Woman working on her tasks using a laptop"
-              className="h-auto w-full max-w-[680px] object-contain lg:max-h-[390px] xl:max-h-[440px]"
+              className="h-auto w-full max-w-[680px] object-contain lg:h-full lg:max-h-[480px] lg:w-auto lg:max-w-full"
             />
           </div>
 
         </section>
 
         {/* RIGHT SECTION */}
-        <section className="flex w-full items-center justify-center lg:justify-end">
+        <section className="flex w-full items-center justify-center lg:h-full lg:min-h-0 lg:justify-end">
 
           <div
-            className={`w-full max-w-[440px] rounded-2xl border border-white/10 bg-[#111B2D]/95 shadow-[0_20px_70px_rgba(0,0,0,0.4)] backdrop-blur-xl ${
-              isLogin ? "p-6 sm:p-7" : "p-5 sm:p-6"
+            className={`w-full max-w-[420px] rounded-2xl border border-white/10 bg-[#111B2D]/95 shadow-[0_20px_70px_rgba(0,0,0,0.4)] backdrop-blur-xl lg:max-h-full lg:overflow-y-auto ${
+              isLogin
+                ? "p-6 sm:p-7 lg:p-[clamp(1.25rem,3.2vh,1.75rem)]"
+                : "p-5 sm:p-6 lg:p-[clamp(1rem,2.6vh,1.5rem)]"
             }`}
           >
 
             {/* Card heading */}
-            <div className="mb-5">
+            <div className={isLogin ? "mb-5 lg:mb-[clamp(0.75rem,2.2vh,1.25rem)]" : "mb-4 lg:mb-[clamp(0.5rem,1.8vh,1rem)]"}>
 
-              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-950/40">
-                {isLogin ? (
-                  <CheckCircle2 size={22} />
-                ) : (
-                  <ArrowRight size={22} />
-                )}
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-950/40 lg:mb-[clamp(0.5rem,1.4vh,0.75rem)] lg:h-[clamp(2.25rem,4.5vh,2.5rem)] lg:w-[clamp(2.25rem,4.5vh,2.5rem)]">
+                {isLogin ? <CheckCircle2 size={20} /> : <ArrowRight size={20} />}
               </div>
 
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-400">
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.22em] text-indigo-400">
                 {isLogin ? "Welcome back" : "Get started"}
               </p>
 
-              <h2 className="text-2xl font-bold tracking-tight text-white">
-                {isLogin
-                  ? "Sign in to Nexus AI"
-                  : "Create your account"}
+              <h2 className="text-2xl font-bold tracking-tight text-white lg:text-[clamp(1.25rem,3vh,1.5rem)]">
+                {isLogin ? "Sign in to Nexus AI" : "Create your account"}
               </h2>
 
-              <p className="mt-1.5 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-slate-400">
                 {isLogin
                   ? "Pick up where you left off."
                   : "Create your workspace and start planning smarter."}
@@ -180,7 +179,11 @@ export default function AuthPage({ mode }) {
             <form
               onSubmit={submit}
               noValidate
-              className={isLogin ? "space-y-3.5" : "space-y-2.5"}
+              className={
+                isLogin
+                  ? "space-y-3.5 lg:space-y-[clamp(0.625rem,1.8vh,0.875rem)]"
+                  : "space-y-2.5 lg:space-y-[clamp(0.375rem,1.2vh,0.625rem)]"
+              }
             >
 
               {!isLogin && (
@@ -195,7 +198,7 @@ export default function AuthPage({ mode }) {
                     onChange={update}
                     placeholder="Enter your name"
                     required
-                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B1322] px-3.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/10"
+                    className={`${inputBase} px-3.5`}
                   />
                 </label>
               )}
@@ -218,7 +221,7 @@ export default function AuthPage({ mode }) {
                     onChange={update}
                     placeholder="you@example.com"
                     required
-                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B1322] pl-10 pr-3.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/10"
+                    className={`${inputBase} pl-10 pr-3.5`}
                   />
                 </div>
               </label>
@@ -241,7 +244,7 @@ export default function AuthPage({ mode }) {
                     onChange={update}
                     placeholder="Enter your password"
                     required
-                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B1322] pl-10 pr-11 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/10"
+                    className={`${inputBase} pl-10 pr-11`}
                   />
 
                   <button
@@ -250,11 +253,7 @@ export default function AuthPage({ mode }) {
                     aria-label="Toggle password visibility"
                     className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 transition hover:text-indigo-300"
                   >
-                    {showPassword ? (
-                      <EyeOff size={17} />
-                    ) : (
-                      <Eye size={17} />
-                    )}
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
               </label>
@@ -272,7 +271,7 @@ export default function AuthPage({ mode }) {
                     onChange={update}
                     placeholder="Confirm your password"
                     required
-                    className="h-10 w-full rounded-lg border border-white/10 bg-[#0B1322] px-3.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-indigo-400/70 focus:ring-2 focus:ring-indigo-500/10"
+                    className={`${inputBase} px-3.5`}
                   />
                 </label>
               )}
@@ -281,13 +280,9 @@ export default function AuthPage({ mode }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="group mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:from-indigo-500 hover:to-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group !mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:from-indigo-500 hover:to-violet-500 disabled:cursor-not-allowed disabled:opacity-60 lg:h-[clamp(2.25rem,4.8vh,2.625rem)]"
               >
-                {loading
-                  ? "Please wait..."
-                  : isLogin
-                    ? "Sign in"
-                    : "Create account"}
+                {loading ? "Please wait..." : isLogin ? "Sign in" : "Create account"}
 
                 {!loading && (
                   <ArrowRight
@@ -300,13 +295,10 @@ export default function AuthPage({ mode }) {
             </form>
 
             {/* Footer */}
-            <div className="my-4 h-px bg-white/[0.08]" />
+            <div className="my-4 h-px bg-white/[0.08] lg:my-[clamp(0.625rem,2vh,1rem)]" />
 
             <p className="text-center text-xs text-slate-400 sm:text-sm">
-              {isLogin
-                ? "New to Nexus AI?"
-                : "Already have an account?"}{" "}
-
+              {isLogin ? "New to Nexus AI?" : "Already have an account?"}{" "}
               <Link
                 to={isLogin ? "/register" : "/login"}
                 className="font-semibold text-indigo-400 transition hover:text-indigo-300"
