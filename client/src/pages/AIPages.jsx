@@ -61,12 +61,23 @@ export function AITaskGenerator() {
 
     setSaving(true); setError("");
     try {
-      await Promise.all(selected.map(({ title, description, priority, dueDate }) => createTask({ title, description, priority, dueDate })));
+      await Promise.all(
+        selected.map(({ title, description, priority, dueDate }) =>
+          createTask({ title, description, priority, dueDate })
+        )
+      );
+
       setNotice(`${selected.length} task${selected.length === 1 ? "" : "s"} saved successfully`);
-      setSuggestions((items) => items.map((item) => item.selected ? { ...item, selected: false } : item));
+
+      // Clear generated suggestions and reset the input
+      setSuggestions([]);
+      setGoal("");
+
     } catch (err) {
       setError(err.response?.data?.message || "Could not save selected tasks");
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const updateSuggestion = (uid, changes) => setSuggestions((items) => items.map((item) => item.uid === uid ? { ...item, ...changes } : item));

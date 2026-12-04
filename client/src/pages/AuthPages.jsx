@@ -73,7 +73,7 @@ export default function AuthPage({ mode }) {
             <CheckCircle2 size={21} />
           </span>
           <span className="text-lg font-semibold tracking-tight text-white">
-            TaskFlow <span className="text-indigo-400">AI</span>
+            Nexus <span className="text-indigo-400">AI</span>
           </span>
         </Link>
 
@@ -103,7 +103,7 @@ export default function AuthPage({ mode }) {
           </h1>
 
           <p className="mt-4 max-w-lg text-sm leading-6 text-slate-400 sm:text-[15px]">
-            Bring your tasks, priorities and ideas together. Let AI help you
+            Bring your tasks, priorities and ideas together. Let Nexus AI help you
             focus on what matters and make every day count.
           </p>
 
@@ -206,7 +206,7 @@ export default function AuthPage({ mode }) {
               </p>
 
               <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-[26px]">
-                {isLogin ? "Sign in to TaskFlow" : "Create your account"}
+                {isLogin ? "Sign in to Nexus AI" : "Create your account"}
               </h2>
 
               <p className="mt-1.5 text-sm leading-5 text-slate-400">
@@ -318,7 +318,7 @@ export default function AuthPage({ mode }) {
 
             <p className="text-center text-sm text-slate-400">
               {isLogin
-                ? "New to TaskFlow AI?"
+                ? "New to Nexus AI?"
                 : "Already have an account?"}{" "}
               <Link
                 to={isLogin ? "/register" : "/login"}

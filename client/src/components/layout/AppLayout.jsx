@@ -61,7 +61,7 @@ export default function AppLayout() {
       <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><CheckSquare2 size={20} /></div>
-          <span>TaskFlow <b>AI</b></span>
+          <span>NEXUS <b>AI</b></span>
         </div>
         <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar">
           {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
@@ -88,7 +88,7 @@ export default function AppLayout() {
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={21} /></button>
           <div>
-            <h1>{titles[location.pathname] || "TaskFlow AI"}</h1>
+            <h1>{titles[location.pathname] || "Nexus AI"}</h1>
             <p>Welcome back, {user?.name?.split(" ")[0] || "there"}</p>
           </div>
 
