@@ -11,7 +11,7 @@ import aiRoutes from "./routes/aiRoutes.js";
 dotenv.config();
 
 // stop early with a clear message if a required setting is missing
-const requiredEnv = ["MONGO_URI", "JWT_SECRET", "GEMINI_API_KEY"];
+const requiredEnv = ["Mongo_URI", "JWT_SECRET", "GEMINI_API_KEY"];
 const missingEnv = requiredEnv.filter((name) => !process.env[name]);
 
 if (missingEnv.length > 0) {
